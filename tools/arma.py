@@ -3,17 +3,16 @@ uso: python3 tools/arma.py artefacto.html salida.html clave_publica"""
 import re,sys,os
 T=lambda f:open(os.path.join(os.path.dirname(__file__),f),encoding='utf-8').read()
 s=open(sys.argv[1],encoding='utf-8').read()
+assert len(sys.argv)==4 and re.fullmatch(r'[A-Za-z0-9+/]{43}=',sys.argv[3]),'Falta la llave pública (revisa LLAVES)'
 def r(x,y,n=1):
     global s
     assert s.count(x)==n,(s.count(x),x[:100]); s=s.replace(x,y)
 r('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">',T('fuentes.html'))
 s=re.sub(r'<meta name="claude:search"[^>]*>\n?','',s);s=re.sub(r'<claude-share[^>]*></claude-share>','',s)
-r('<button data-t="cos" hidden>Costos</button><button data-t="mer" hidden>Mercado</button>','<button data-t="aj">Ajustes</button>')
+s,n=re.subn(r'<button data-t="cos" hidden>.*?Costos</button><button data-t="mer" hidden>.*?Mercado</button>',lambda m:'<button data-t="aj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Ajustes</button>',s);assert n==1
 s,n=re.subn(r'<script src="https://cdnjs[^"]*jspdf[^"]*"></script>','<script src="jspdf.js"></script>',s);assert n==1
 # textos propios de la app
-r('Saca o elige una foto del lugar y describe lo que quiere el cliente. Se propone un diseño y se marca sobre la foto. Si ya tienes un montaje hecho, agrégalo aquí: reemplaza a la foto de muestra de esta obra en el JPG y el PDF.','Saca o elige una foto del lugar y describe lo que quiere el cliente. Si ya tienes un montaje hecho, agrégalo aquí: reemplaza a la foto de muestra de esta obra en el JPG y el PDF.')
-r('<h2>Foto y diseño preliminar</h2>','<h2>Foto del lugar y montaje</h2>')
-r('<button id="ia" class="pri">','<button id="ia" hidden>')
+r('<button id="ia">','<button id="ia" hidden>')
 r('<p id="wn" style="font-weight:600"></p>','<p id="wn" hidden></p>')
 r('<a class="btn pri" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a>','<a class="btn pri" id="wa" href="#">Enviar por WhatsApp Business</a>')
 r('<button id="pdf">Descargar PDF</button>','<button id="pdf">Guardar PDF</button>')
