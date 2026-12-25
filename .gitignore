@@ -5,3 +5,4 @@ clave.txt
 *.zip
 precios-hoy.json
 CLAVE*
+!At-home-Cotizador.apk
