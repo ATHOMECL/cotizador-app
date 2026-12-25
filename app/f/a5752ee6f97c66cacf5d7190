@@ -1,0 +1,163 @@
+/* Cubicador At home. Solo cálculo: recibe tipo de obra, medidas y parámetros, y devuelve materiales, cortes y planos. No contiene precios. */
+(()=>{
+const EPS=1e-6,up=n=>Math.ceil(n-EPS),dn=n=>Math.floor(n+EPS);
+/* clave: [nombre, unidad de cálculo, cuánto trae cada formato, formato de compra] */
+const MAT={
+estab:['Estabilizado compactado','m³',1,'m³'],poli:['Polietileno 0,2 mm','m²',1,'m²'],
+cem:['Cemento','sacos',1,'saco de 25 kg'],are:['Arena gruesa','m³',.5,'m³'],gra:['Gravilla 3/4"','m³',.5,'m³'],mix:['Hormigón premezclado G20','m³',.5,'m³'],
+c92:['Malla Acma C92','paños',1,'paño de 2,6 × 5 m'],f8:['Fierro estriado 8 mm','barras',1,'barra de 6 m'],f10:['Fierro estriado 10 mm','barras',1,'barra de 6 m'],f12:['Fierro estriado 12 mm','barras',1,'barra de 6 m'],alam:['Alambre negro','kg',1,'kg'],mold:['Terciado 18 mm para moldaje','planchas',1,'plancha de 1,22 × 2,44'],
+por:['Porcelanato','m²',.01,'m²'],pop:['Porcelanato de terraza, antideslizante','m²',.01,'m²'],ppi:['Porcelanato de piscina, antideslizante','m²',.01,'m²'],adh:['Adhesivo para porcelanato','m²',1.7,'saco de 25 kg'],fra:['Fragüe','kg',1,'kg'],lam:['Piso laminado con espuma','m²',1,'m²'],
+c90:['Metalcon C 90×38×12×0,85','barras',1,'barra de 6 m'],u92:['Metalcon U 92×30×0,85','barras',1,'barra de 6 m'],c150:['Metalcon C 150×40×12×1,0','barras',1,'barra de 6 m'],u150:['Metalcon U 150×1,0','barras',1,'barra de 6 m'],p40:['Portante de cielo 40R','barras',1,'barra de 6 m'],at:['Perfil perimetral de cielo','tiras',1,'tira de 3 m'],
+osb:['OSB 11,1 mm','planchas',1,'plancha de 1,22 × 2,44'],ter:['Terciado estructural 18 mm','planchas',1,'plancha de 1,22 × 2,44'],fib:['Fibrocemento 8 mm','planchas',1,'plancha de 1,2 × 2,4'],vst:['Volcanita ST','planchas',1,'plancha de 1,2 × 2,4'],vrh:['Volcanita RH','planchas',1,'plancha de 1,2 × 2,4'],
+mem:['Membrana hidrófuga','m²',1,'m²'],fie:['Fieltro asfáltico','m²',1,'m²'],lana:['Lana mineral','m²',1,'m²'],mad:['Machihembrado para cielo','m²',1,'m²'],
+z20:['Zinc 5V de 2,0 m','planchas',1,'plancha'],z25:['Zinc 5V de 2,5 m','planchas',1,'plancha'],z30:['Zinc 5V de 3,0 m','planchas',1,'plancha'],z35:['Zinc 5V de 3,5 m','planchas',1,'plancha'],cab:['Caballete','tiras',1,'tira de 2 m'],can:['Canaleta de aguas lluvia','tiras',1,'tira de 3 m'],baj:['Bajada de aguas lluvia','tiras',1,'tira de 3 m'],
+t100:['Perfil cuadrado 100×100×3','barras',1,'barra de 6 m'],t50:['Perfil cuadrado 50×50×2','barras',1,'barra de 6 m'],pla:['Placa base para pilar','un',1,'unidad'],pea:['Perno de anclaje 5/8 × 4 1/2"','un',1,'unidad'],
+tt:['Tornillo de techo con golilla','un',100,'centena'],te:['Tornillo cabeza de lenteja 8 × 1/2"','un',100,'centena'],ts:['Tornillo autoperforante para plancha','un',100,'centena'],tv:['Tornillo para volcanita','un',100,'centena'],
+hui:['Huincha para juntas','ml',45,'rollo de 45 m'],pas:['Pasta para juntas y muro','kg',25,'saco de 25 kg'],pin:['Pintura','m²',30,'galón, a dos manos'],
+lad:['Ladrillo princesa 29 × 14 × 7,1','un',1,'unidad'],peg:['Mortero de pega','L',14.5,'saco de 25 kg'],est:['Estuco','L',14.5,'saco de 25 kg'],
+sip:['Panel SIP','paneles',1,'panel de 1,22 × 2,44'],p24:['Pino 2×4" para unión y solera','piezas',1,'pieza de 3,2 m'],sel:['Espuma o sello para paneles','un',1,'tubo'],
+db:['Revestimiento Diamond Brite','m²',2.5,'saco de 36 kg'],cop:['Borde de piscina','ml',1,'ml'],pvc:['Tubería PVC 50 mm','ml',6,'tira de 6 m'],ski:['Skimmer','un',1,'unidad'],ret:['Boquilla de retorno','un',1,'unidad'],sum:['Sumidero de fondo','un',1,'unidad'],foc:['Foco LED sumergible','un',1,'unidad'],bom:['Bomba y filtro','un',1,'conjunto'],
+ref:['Ladrillo refractario','un',1,'unidad'],mre:['Mortero refractario','m²',1.5,'saco de 25 kg'],mic:['Recubrimiento del mesón','m²',1,'m²'],pue:['Puertas de fierro bajo mesón','m²',.1,'m²'],camp:['Campana con extracción y luz','un',1,'unidad'],lav:['Lavacopas con grifería','un',1,'unidad'],
+tie:['Tierra de hojas','m³',.5,'m³'],pal:['Palmetas de pasto','m²',1,'m²'],asp:['Aspersor','un',1,'unidad'],hdp:['Tubería de riego','ml',1,'ml'],val:['Electroválvula','un',1,'unidad'],pro:['Programador de riego','un',1,'unidad']};
+const PORC={'60x60':[.6,.6],'60x30':[.6,.3],'60x120':[1.2,.6],'45x90':[.9,.45],'80x80':[.8,.8],'20x120':[1.2,.2]};
+
+/* cantidad a comprar: formatos completos, o el múltiplo si se vende por fracción */
+const compra=(q,f)=>{const n=up(q/f-1e-4);return f<1?Math.round(n*f*100)/100:n};
+
+/* Acomoda piezas pl × pa en un paño L × A. modo: 'recto' (juntas alineadas) o 'trabado' (el sobrante parte la hilada siguiente) */
+function pano(L,A,pl,pa,j,modo){const P=[],x1=pl+j,y1=pa+j,nf=dn((A+j)/y1),r=A-nf*y1>.005?A-nf*y1:0;let n=0;
+ if(modo==='recto'){const nc=dn((L+j)/x1),c=L-nc*x1>.005?L-nc*x1:0;
+  for(let y=0;y<nf+(r?1:0);y++)for(let x=0;x<nc+(c?1:0);x++)P.push([x*x1,y*y1,x<nc?pl:c,y<nf?pa:r,x>=nc||y>=nf]);
+  n=nc*nf+(c?up(nf/Math.max(1,dn(pl/c))):0)+(r?up(nc/Math.max(1,dn(pa/r))):0)+(c&&r?1:0);
+  return{n,P,uc:c,ur:r}}
+ let car=0,ti=0,uc=0;
+ for(let y=0;y<nf+(r?1:0);y++){const ul=y>=nf,h=ul?r:pa;let x=0;if(car>=Math.min(.3,pl*.3)&&car<pl-.005){const w=Math.min(car,L);P.push([0,y*y1,w,h,true]);x=w+j;car=car-w>.05?car-w:0}else car=0;
+  while(L-x>.005){const w=Math.min(pl,L-x);ul?ti++:n++;P.push([x,y*y1,w,h,ul||w<pl-.005]);if(w<pl-.005)uc=w;x+=w+j;car=w<pl-.005?pl-w-j:0}}
+ if(ti)n+=up(ti/Math.max(1,dn(pa/r)));
+ return{n,P,uc,ur:r}}
+function modula(L,A,pl,pa,j=0,modo='trabado',giro='auto'){const a=pano(L,A,pl,pa,j,modo),b0=pl===pa?null:pano(A,L,pl,pa,j,modo),b=b0&&{...b0,P:b0.P.map(([x,y,w,h,c])=>[y,x,h,w,c]),gir:true};
+ const z=giro==='largo'||!b?a:giro==='ancho'?b:b.n<a.n?b:a;z.otra=b?(z===a?b:a).n:null;z.L=L;z.A=A;z.pl=pl;z.pa=pa;z.pct=Math.max(0,(1-L*A/(z.n*pl*pa))*100);z.ent=z.P.filter(p=>!p[4]).length;z.cor=z.P.length-z.ent;return z}
+
+/* Corte de barras: ubica cada pieza en la primera barra donde cabe, de mayor a menor */
+function corta(pz,bar=6,emp=.3){const S=[];for(const[l0,n,uso]of pz){const m=Math.round(n);if(!(l0>.01)||m<1)continue;for(let i=0;i<m;i++){let l=l0;while(l>bar+EPS){S.push([bar,uso]);l=l-bar+emp}S.push([Math.round(l*1000)/1000,uso])}}
+ S.sort((a,b)=>b[0]-a[0]);const B=[];let ini=0,prev=-1;for(const[l,uso]of S){if(l!==prev){ini=0;prev=l}let i=ini;while(i<B.length&&B[i].q<l-EPS)i++;ini=i;if(i===B.length)B.push({q:bar,c:[]});B[i].c.push(l);B[i].q-=l+.003}
+ const G=new Map;for(const b of B){const k=b.c.map(l=>l.toFixed(2)).join(' + ');G.set(k,(G.get(k)||0)+1)}
+ const LI=new Map;for(const[l,n,uso]of pz)if(l>.01&&n>=.5){const k=uso+'|'+l.toFixed(2);LI.set(k,(LI.get(k)||0)+Math.round(n))}
+ const us=S.reduce((s,x)=>s+x[0],0);return{n:B.length,pct:B.length?(1-us/(B.length*bar))*100:0,pat:[...G].map(([k,n])=>({k,n,s:bar-k.split(' + ').reduce((s,x)=>s+ +x,0)})).sort((a,b)=>b.n-a.n),li:[...LI].map(([k,n])=>{const[u,l]=k.split('|');return{u,l:+l,n}})}}
+
+/* Qué partes trae cada obra */
+const T=(...a)=>Object.fromEntries(a.map(k=>[k,1]));
+const DEF={
+ cobertizo:{on:T('rad','piso','pil','techo','cielo'),cielo:'madera',lados:0},
+ terraza:{on:T('rad','piso')},
+ logia:{on:T('rad','piso','techo','cielo','pint'),cielo:'rh',lados:0,aleros:0},
+ cocina:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'rh',muro:'alb',lados:3,vanos:2},
+ recinto:{on:T('piso','muro','techo','cielo','pint'),cielo:'rh',muro:'met',lados:3,vanos:2},
+ ampliacion:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'alb',lados:3,vanos:3},
+ segundo:{on:T('ent','piso','muro','techo','cielo','pint'),cielo:'st',muro:'sip',lados:4,vanos:6,tab:.35,piso:'laminado'},
+ remodelacion:{on:T('piso','pint')},
+ metalcon:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'met',lados:4,vanos:9,tab:.35},
+ sip:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'sip',lados:4,vanos:9,tab:.35},
+ albanileria:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'alb',lados:4,vanos:9,tab:.35},
+ hormigon:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'hor',lados:4,vanos:9,tab:.35},
+ piscina:{on:T('pisc')},quincho:{on:T('meson')},pasto:{on:T('pasto')}};
+const PORT={piscina:'piscina',meson:'quincho',cobertizo:'cobertizo',terraza:'terraza',pasto:'pasto',segundo:'segundo',remodelacion:'remodelacion',recinto:'recinto',casa:'metalcon',quincho:'cobertizo'};
+const PART={rad:'Radier',fun:'Fundaciones',piso:'Pavimento',pil:'Pilares y vigas de fierro',ent:'Entrepiso',muro:'Muros',techo:'Techumbre',cielo:'Cielo',pint:'Pintura',pisc:'Piscina',meson:'Mesón y parrilla',pasto:'Pasto y riego'};
+/* campos por parte: clave, etiqueta, por defecto, mínimo, máximo, paso | opciones */
+const CAMPO={
+ rad:[['re','Espesor (cm)',12,5,30,1],['rb','Base de estabilizado (cm)',10,0,40,1],['rh','Hormigón',[['obra','Hecho en obra'],['mix','Premezclado']]],['rm','Malla Acma C92',[['si','Sí'],['no','No']]]],
+ fun:[['fa','Ancho (cm)',40,20,100,5],['fp','Profundidad (cm)',60,20,150,5]],
+ piso:[['pt','Tipo de piso',[['60x60','Porcelanato 60 × 60'],['60x30','Porcelanato 60 × 30'],['60x120','Porcelanato 60 × 120'],['45x90','Porcelanato 45 × 90'],['80x80','Porcelanato 80 × 80'],['20x120','Tablilla 20 × 120'],['laminado','Piso laminado']]],['pm','Colocación',[['recto','Recta, juntas alineadas'],['trabado','Trabada, aprovecha recortes']]],['pg','Sentido de la palmeta',[['auto','El que menos pierde'],['largo','A lo largo'],['ancho','A lo ancho']]],['pj','Junta (mm)',2,0,10,1],['pr','Repuesto por rotura (%)',5,0,20,1]],
+ pil:[['ls','Apoyo',[['muro','Un lado apoyado en la casa'],['libre','Libre, pilares en ambos lados']]],['lh','Alto libre (m)',2.5,2,5,.1],['ld','Distancia entre pilares (m)',3,1.5,6,.1]],
+ ent:[['es','Separación de vigas (cm)',40,30,60,5]],
+ muro:[['mt','Sistema',[['met','Metalcon'],['alb','Albañilería confinada'],['sip','Panel SIP'],['hor','Hormigón armado']]],['mh','Alto (m)',2.4,2,5,.05],['ml','Lados que se construyen',4,0,4,1],['ms','Separación de montantes (cm)',40,30,60,5],['mv','Puertas y ventanas (cantidad)',0,0,60,1],['mw','Tamaño medio de cada una (m²)',2,.5,12,.1],['mi','Tabiques interiores por piso (ml)',0,0,300,1]],
+ techo:[['ta','Aguas',[['1','Una'],['2','Dos']]],['tp','Pendiente (%)',12,3,100,1],['tv','Alero (cm)',30,0,120,5],['ts','Separación de cerchas (cm)',61,40,120,1],['tz','Ancho útil del zinc 5V (cm)',81,60,100,1],['tl','Aislación de lana mineral',[['si','Sí'],['no','No']]]],
+ cielo:[['ct','Terminación',[['st','Volcanita ST'],['rh','Volcanita RH'],['madera','Madera machihembrada']]]],
+ pint:[],
+ pisc:[['qe','Espesor de hormigón (cm)',20,12,35,1],['qd','Fierro',[['10','10 mm'],['8','8 mm'],['12','12 mm']]],['qs','Separación de fierro (cm)',20,10,30,1],['qc','Mallas',[['1','Una'],['2','Doble']]],['qx','Sobreexcavación por lado (cm)',20,0,80,5],['qb','Base de estabilizado (cm)',10,0,30,1],['qm','Distancia a la bomba (m)',5,1,40,1],['qh','Hormigón',[['mix','Premezclado'],['obra','Hecho en obra']]]],
+ meson:[['kf','Fondo (cm)',65,45,120,5],['kh','Alto (cm)',90,70,120,5],['kp','Ancho zona de parrilla (cm)',100,50,250,5]],
+ pasto:[['gt','Capa de tierra (cm)',5,0,30,1],['gr','Distancia entre aspersores (m)',4,1,12,.5]]};
+const clase=(id,tipo)=>DEF[id]?id:PORT[tipo]||'recinto';
+function base(id,tipo,it){const k=clase(id,tipo),D=DEF[k],v={};for(const c in CAMPO)for(const f of CAMPO[c])v[f[0]]=Array.isArray(f[2])?f[2][0][0]:f[2];
+ v.on={...D.on};if(D.piso)v.pt=D.piso;if(D.cielo)v.ct=D.cielo;if(D.muro)v.mt=D.muro;if(D.lados)v.ml=D.lados;if(D.vanos)v.mv=D.vanos;if(D.aleros===0)v.tv=0;if(D.tab)v.mi=Math.round(it.l*it.a*D.tab);if(/casa|segundo/.test(tipo)){v.ta='2';v.tp=25;v.tv=40}if(/terraza|cobertizo/.test(k)){v.pj=3}
+ if(tipo==='casa')v.rh='mix';if(k==='remodelacion'){v.ml=4;v.mi=Math.round(it.l*it.a*.35)}return v}
+function param(id,tipo,it){const b=base(id,tipo,it),u=it.cub||{};return{...b,...u,on:{...b.on,...(u.on||{})}}}
+
+function cubica({id,tipo,it}){const v=param(id,tipo,it),L=+it.l,A=+it.a||2.4,pis=tipo==='casa'?Math.max(1,+it.h||1):1,F=[],C=[],V=[],N=[],on=k=>!!v.on[k];
+ const put=(g,k,q,m=0,nota='')=>{if(!(q>0))return;const M=MAT[k],o=F.find(x=>x.g===g&&x.k===k);if(o){o.q+=q;o.qm+=q*(1+m/100);if(nota&&!o.nota.includes(nota))o.nota+=(o.nota?'; ':'')+nota}else F.push({g,k,n:M[0],u:M[1],q,qm:q*(1+m/100),m,nota})};
+ const horm=(g,m3,modo,nota)=>{if(!(m3>0))return;if(modo==='mix')put(g,'mix',m3,5,nota);else{put(g,'cem',up(m3*1.05*12),0,`12 sacos por m³, ${m3.toFixed(2).replace('.',',')} m³`);put(g,'are',m3*.5,5);put(g,'gra',m3*.67,5)}};
+ const barra=(g,k,pz,emp,tit)=>{const c=corta(pz,6,emp);if(!c.n)return c;put(g,k,c.n,0,`${c.pct.toFixed(0)}% de despunte`);C.push({...c,g,k,nb:c.n,n:MAT[k][0]});return c};
+ const kgm={f8:.395,f10:.617,f12:.888},fier=(g,k,pz,e=.5)=>{const c=barra(g,k,pz,e);put(g,'alam',c.n*6*kgm[k]*.015);return c};
+ const per=2*(L+A),lados=n=>n>=4?[L,A,L,A]:n===3?[L,A,A]:n===2?[L,A]:n===1?[L]:[],mur=lados(+v.ml),mt=mur.reduce((s,x)=>s+x,0),area=L*A;
+ /* radier */
+ if(on('rad')){const g='Radier',e=v.re/100;put(g,'estab',area*v.rb/100,25,'incluye 25% por compactación');put(g,'poli',area,10);
+  if(v.rm==='si'){const z=modula(L,A,4.85,2.45,0,'trabado');put(g,'c92',z.n,0,'traslapo de 15 cm');V.push({k:'malla',t:'Malla del radier',z,cap:`${z.n} paños de malla`,s:['Deja los paños sobre calugas, a un tercio desde arriba del radier.','Traslapa 15 cm entre paños y amarra con alambre.',L>4||A>4?`Marca cortes de dilatación cada 3 a 4 m: en esta obra, ${[[L,'largo'],[A,'ancho']].filter(q=>q[0]>4).map(q=>`${up(q[0]/4)-1} a lo ${q[1]}`).join(' y ')}.`:'']})}
+  horm(g,area*e,v.rh);N.push(['Hormigón del radier',area*e,'m³'])}
+ /* fundaciones */
+ if(on('fun')&&mt){const g='Fundaciones',m3=mt*v.fa/100*v.fp/100,sc=mt*.15*.3;N.push(['Excavación de fundaciones',mt*v.fa/100*(v.fp/100+.05),'m³']);horm(g,m3+sc+mt*v.fa/100*.05,v.rh);put(g,'mold',up(mt*.3*2/2.97/4),0,'cuatro usos');fier(g,'f10',mur.map(x=>[x+.3,4,'Cadena de fundación']));fier(g,'f8',[[.75,up(mt/.2),'Estribos cada 20 cm']])}
+ /* pavimento */
+ if(on('piso')){const g='Pavimento',tb=on('muro')||id==='remodelacion'?+v.mi:0;
+  if(v.pt==='laminado'){const z=modula(L,A,1.2,.2,0,'trabado',v.pg);put(g,'lam',area*pis,8);V.push({k:'piso',t:'Pavimento',z,cap:`${z.n} tablas por piso`,s:['Deja 1 cm de dilatación contra los muros.','Parte cada hilada con el recorte de la anterior.']})}
+  else{const[pl,pa]=PORC[v.pt],z=modula(L,A,pl,pa,v.pj/1000,v.pm,v.pg),n=up(z.n*pis*(1+v.pr/100));put(g,{terraza:'pop',cobertizo:'pop',piscina:'ppi'}[clase(id,tipo)]||'por',n*pl*pa,0,`${n} palmetas de ${v.pt.replace('x',' × ')} cm, con ${v.pr}% de repuesto`);put(g,'adh',area*pis,5,'doble encolado, 1,7 m² por saco');put(g,'fra',area*pis*(pl+pa)/(pl*pa)*.009*(v.pj/1000)*1600,15);
+   const cx=z.gir?z.ur:z.uc,cy=z.gir?z.uc:z.ur,s=['Parte desde el acceso o el borde más visible y deja los cortes al fondo.'];for(const[c,m,w]of v.pm==='recto'?[[cx,z.gir?pa:pl,'largo'],[cy,z.gir?pl:pa,'ancho']]:[[z.ur,pa,z.gir?'largo':'ancho']])if(c>0&&c<.12)s.push(`A lo ${w} queda un corte de solo ${Math.round(c*100)} cm. Centra el diseño y deja ${Math.round((c+m)/2*100)} cm en cada extremo.`);else if(c>0)s.push(`A lo ${w}, la última hilada se corta a ${Math.round(c*100)} cm.`);
+   if(z.otra&&z.otra!==z.n&&v.pg==='auto')s.push(`Girada 90° usaría ${z.otra} palmetas en vez de ${z.n}.`);V.push({k:'piso',t:'Pavimento',z,cap:`${z.n} palmetas por ${pis>1?'piso':'paño'}: ${z.ent} enteras y ${z.cor} con corte. Pérdida de ${z.pct.toFixed(1).replace('.',',')}%`,s})}
+  if(tb&&pis*area>40)N.push(['Guardapolvo aproximado',(per+tb*2)*pis,'ml'])}
+ /* pilares y vigas */
+ const lib=v.ls==='libre';
+ if(on('pil')){const g='Pilares y vigas',n=up(L/v.ld)+1,f=lib?2:1,h=+v.lh,sep=L/(n-1),pan=up(L/.5),dg=Math.hypot(.3,L/pan);
+  barra(g,'t100',[[h+.05,n*f,'Pilares']],0);barra(g,'t50',[[L,2*2,'Cordones de viga'],[dg,pan*2,'Diagonales de viga']],.1,'Dos vigas reticuladas de 30 cm');put(g,'pla',n*f);put(g,'pea',n*f*4,0,'4 por placa');horm(g,n*f*.5*.5*.6,'obra','dados de 50 × 50 × 60 cm');N.push(['Excavación de dados',n*f*.5*.5*.65,'m³']);
+  const rev=n*f*.5*h+2*.75*L;put(g,'osb',up(rev*1.1/2.97),0,'revestimiento de pilares y vigas');put(g,'fib',up(rev*1.1/2.88),0,'revestimiento de pilares y vigas');put(g,'ts',rev*2*14,5);V.push({k:'pil',t:'Pilares',n,f,sep,cap:`${n*f} pilares, cada ${sep.toFixed(2).replace('.',',')} m a eje`,s:['Trasa los ejes desde una esquina y cuadra las diagonales.','Deja las placas niveladas antes de soldar.']})}
+ /* entrepiso */
+ const ne=on('ent')?1:(tipo==='casa'?pis-1:0);
+ if(ne>0){const g='Entrepiso',lu=Math.min(L,A),la=Math.max(L,A),n=up(la/(v.es/100))+1;barra(g,'c150',[[lu,n*ne,'Vigas de entrepiso']],.6);barra(g,'u150',[[la,2*ne,'Solera de borde']],0);const z=modula(L,A,2.44,1.22,0);put(g,'ter',z.n*ne);put(g,'ts',z.n*ne*32,5);put(g,'lana',area*ne,5);if(lu>4)N.push(['Aviso',0,`La luz del entrepiso es de ${lu.toFixed(1).replace('.',',')} m. Necesita viga o muro intermedio según cálculo.`])}
+ /* muros */
+ const vn=+v.mv,vm2=vn*v.mw,alt=+v.mh,nP=on('muro')?pis:0,mar=mt*alt*nP,neto=Math.max(0,mar-vm2),desc=vm2*.5,tab=on('muro')?+v.mi*nP:0;
+ const hoja=(pl,pa,caras=1)=>mur.reduce((s,x)=>s+modula(x,alt,pl,pa,0,'trabado').n,0)*nP*caras,menos=(n,m2)=>Math.max(0,n-dn(desc/m2));
+ if(on('muro')&&mt){const g='Muros',s0=v.ms/100,vw=Math.max(.8,v.mw/1.6);
+  if(v.mt==='met'){const mo=mur.reduce((s,x)=>s+up(x/s0)+2,0)*nP;barra(g,'c90',[[alt,mo+vn*2,'Montantes'],[vw,vn*2,'Dinteles'],[Math.max(.3,alt-2.1),vn*up(vw/s0),'Montantes sobre vanos']],0);barra(g,'u92',[...mur.map(x=>[x,2*nP,'Soleras']),[vw,vn*2,'Alféizar y dintel']],0);
+   const o=menos(hoja(2.44,1.22),2.97);put(g,'osb',o,0,'cara exterior');put(g,'fib',menos(hoja(2.4,1.2),2.88),0,'terminación exterior, o fachaleta equivalente');put(g,'mem',mar,15);put(g,'lana',neto,5);put(g,'vst',menos(hoja(2.4,1.2),2.88),0,'cara interior');put(g,'te',mo*8+vn*16,5);put(g,'ts',o*2*32,5);put(g,'tv',menos(hoja(2.4,1.2),2.88)*32,5);
+   V.push({k:'muro',t:'Muro más largo',tipo:'met',lm:Math.max(...mur),h:alt,sep:s0,cap:`Montantes cada ${v.ms} cm, ${mo+vn*2} en total`,s:['Parte desde una esquina: la primera plancha debe terminar a eje de montante.','Agrega montantes dobles en esquinas y a los lados de cada vano.','Desfasa las juntas de la volcanita respecto del OSB.']})}
+  if(v.mt==='alb'){put(g,'lad',up(neto*39),5,'39 por m²');put(g,'peg',neto*28,10);const np=mur.reduce((s,x)=>s+up(x/3.5),0)+(+v.ml<4?1:0);horm(g,(np*.15*.2*alt+mt*.15*.2)*nP,'obra');fier(g,'f10',[[alt+.5,np*4*nP,'Pilares'],...mur.map(x=>[x+.4,4*nP,'Cadena superior'])]);fier(g,'f8',[[.65,up((np*alt+mt)/.15)*nP,'Estribos cada 15 cm']]);put(g,'mold',up((np*alt*.4+mt*.4)*nP/2.97/4),0,'cuatro usos');put(g,'est',neto*2*15,10,'1,5 cm por ambas caras');
+   V.push({k:'muro',t:'Muro más largo',tipo:'alb',lm:Math.max(...mur),h:alt,np:up(Math.max(...mur)/3.5)+1,cap:`${up(alt/.081)} hiladas de ladrillo, con ${np} pilares en total`,s:['Traba media pieza en cada hilada.','Deja endentado de 7 cm contra los pilares de hormigón.','No levantes más de 1,2 m por día.']})}
+  if(v.mt==='sip'){const h0=hoja(2.44,1.22),n=menos(h0,2.97);put(g,'sip',n);barra0(g,'p24',[...mur.map(x=>[x,4*nP,'Soleras']),[alt,mur.reduce((s,x)=>s+up(x/1.22)+1,0)*nP*2,'Uniones']]);put(g,'sel',up(n/3));put(g,'ts',n*48,5);put(g,'mem',mar,15);put(g,'fib',n,3,'terminación exterior');put(g,'vst',menos(hoja(2.4,1.2),2.88),0,'cara interior');put(g,'tv',n*32,5);
+   V.push({k:'muro',t:'Muro más largo',tipo:'sip',lm:Math.max(...mur),h:alt,sep:1.22,cap:`${n} paneles en total, descontados los vanos`,s:['Ancla la solera inferior nivelada antes del primer panel.','Parte por una esquina y sella cada unión.','Reserva los recortes de vanos para dinteles y antepechos.']})}
+  if(v.mt==='hor'){horm(g,neto*.15,'mix','muro de 15 cm');fier(g,'f8',[...mur.flatMap(x=>[[alt+.4,(up(x/.2)+1)*2*nP,'Fierro vertical, dos caras'],[x+.3,(up(alt/.2)+1)*2*nP,'Fierro horizontal, dos caras']])],.4);put(g,'mold',up(mar*2/2.97/4),0,'cuatro usos');put(g,'est',neto*15,10,'cara interior');
+   V.push({k:'muro',t:'Muro más largo',tipo:'hor',lm:Math.max(...mur),h:alt,sep:.2,cap:'Fierro de 8 mm cada 20 cm, en dos caras',s:['Deja 2 a 3 cm de recubrimiento con separadores.','Vibra por capas de 40 cm.']})}
+  if(tab){const q='Tabiques interiores',m=up(tab/s0)+up(tab/3)*2;barra(q,'c90',[[alt,m,'Montantes de tabique']],0);barra(q,'u92',[[3,up(tab/3)*2,'Soleras de tabique']],0);const n=up(tab*alt*2*1.08/2.88);put(q,'vst',n,0,'ambas caras');put(q,'tv',n*32,5);put(q,'te',m*8,5);put(q,'lana',tab*alt,5)}}
+ function barra0(g,k,pz){const c=corta(pz,3.2,.1);put(g,k,c.n,0,`${c.pct.toFixed(0)}% de despunte`);C.push({...c,g,k,nb:c.n,n:MAT[k][0],bar:3.2})}
+ /* techumbre */
+ if(on('techo')){const g='Techumbre',p=v.tp/100,al=v.tv/100,f=Math.hypot(1,p),ag=+v.ta,LT=L+2*al,fa=(ag===2?A/2+al:A+2*al)*f,n=up(L/(v.ts/100))+1,np=Math.max(2,up(A/1.2)),hx=x=>(ag===2?.15:.25)+p*(ag===2?Math.min(x,A-x):x),pz=[[fa,ag*n,'Cordón superior'],[A,n,'Cordón inferior']];
+  for(let i=0;i<=np;i++)pz.push([hx(A*i/np),n,'Montantes de cercha']);for(let i=0;i<np;i++)pz.push([Math.hypot(A/np,(i%2?hx(A*i/np):hx(A*(i+1)/np))),n,'Diagonales de cercha']);
+  barra(g,'c90',pz,.4,`${n} cerchas`);put(g,'te',n*(np*2+3)*6,5);barra(g,'u92',[[LT,2*ag,'Frontal y arriostre']],.2);
+  const z=modula(LT,fa,2.44,1.22,0);put(g,'osb',z.n*ag,0,'base de cubierta');put(g,'ts',z.n*ag*32,5);put(g,'fie',LT*fa*ag,10);
+  const zl=[2,2.5,3,3.5],nl=up((fa-.15)/(3.5-.15)),ll=zl.find(x=>nl*(x-.15)+.15>=fa-EPS)||3.5,ut=v.tz/100,nc=up((LT-.083)/ut);put(g,'z'+Math.round(ll*10),nc*nl*ag,0,`ancho útil de ${v.tz} cm${nl>1?', traslapo de 15 cm':''}`);put(g,'tt',LT*fa*ag*7,5);
+  if(ag===2)put(g,'cab',up(LT/1.85));put(g,'can',up(LT*ag/2.95));put(g,'baj',Math.max(1,up(LT/10))*ag*(1+dn((on('muro')?alt*pis:2.5)/3)));if(v.tl==='si')put(g,'lana',area,5);
+  N.push(['Superficie de cubierta',LT*fa*ag,'m²']);V.push({k:'cercha',t:'Cerchas',n,sep:L/(n-1),A,al,p,ag,np,hx,L,cap:`${n} cerchas, cada ${Math.round(L/(n-1)*100)} cm a eje`,s:[`Con OSB de 2,44 m, 61 cm entre cerchas hace que las juntas caigan sobre un apoyo.`,'Arma la primera cercha en el suelo y úsala de plantilla.']});
+  V.push({k:'osb',t:'OSB de techo',z,cap:`${z.n*ag} planchas${ag>1?`, ${z.n} por agua`:''}. Pérdida de ${z.pct.toFixed(1).replace('.',',')}%`,s:['Coloca las planchas con el largo cruzado a las cerchas.','Parte por el alero y deja 3 mm entre planchas.']});
+  V.push({k:'zinc',t:'Zinc 5V',L:LT,A:fa,nc,nl,ll,ag,ut,cap:`${nc*nl*ag} planchas de ${String(ll).replace('.',',')} m: ${nc} por hilera${nl>1?` y ${nl} hileras`:''}${ag>1?', por cada agua':''}`,s:['Parte por el lado contrario al viento dominante.',nl>1?'Pon primero la hilera de abajo y traslapa 15 cm la de arriba.':'Una sola plancha cubre toda el agua, sin traslapo a lo largo.']})}
+ /* cielo */
+ if(on('cielo')){const g='Cielo',ap=area*pis;if(v.ct==='madera'){put(g,'mad',ap,10);barra(g,'p40',[[A,(up(L/.4)+1)*pis,'Portantes']],.2);put(g,'ts',ap*25,5);V.push({k:'cielo',t:'Cielo',z:modula(L,A,3.2,.09,0,'trabado','largo'),fino:1,cap:`${(ap*1.1).toFixed(1).replace('.',',')} m² de machihembrado, con 10% de pérdida`,s:['Desfasa las uniones de tabla entre hiladas.','Deja 1 cm de dilatación en el perímetro.']})}
+  else{const k=v.ct==='rh'?'vrh':'vst',z=modula(L,A,2.4,1.2,0);put(g,k,z.n*pis);barra(g,'p40',[[z.gir?L:A,(up((z.gir?A:L)/.4)+1)*pis,'Portantes cada 40 cm']],.2);put(g,'at',up(per*pis/2.95));put(g,'tv',z.n*pis*32,5);put(g,'te',up(ap*4),5);V.push({k:'cielo',t:'Cielo',z,port:1,cap:`${z.n} planchas por ${pis>1?'piso':'paño'}, portantes cada 40 cm`,s:['Coloca las planchas cruzadas a los portantes.','Con volcanita de 12,5 o 15 mm puedes separar los portantes a 60 cm.']})}}
+ /* pintura */
+ if(on('pint')){const g='Terminación',mi=(on('muro')?neto:id==='remodelacion'||id==='logia'?per*alt*.85:0)+(on('muro')?tab*alt*2:id==='remodelacion'?+v.mi*alt*2:0),ci=v.ct==='madera'&&on('cielo')?0:area*pis;put(g,'pin',mi+ci,5,'dos manos');put(g,'pas',(mi+ci)*.6,5);if(on('cielo')||v.mt!=='alb'&&on('muro'))put(g,'hui',(ci+(on('muro')?neto+tab*alt*2:0))*1.1,5)}
+ /* piscina */
+ if(on('pisc')){const g1='Movimiento de tierra',g='Obra gruesa',g3='Terminación y equipos',e=v.qe/100,b=v.qb/100,x=v.qx/100,h2=+it.h||1.4,h1=Math.min(+it.hm||h2,h2),hm=(h1+h2)/2,fd=Math.hypot(L,h2-h1),ex=(L+2*e+2*x)*(A+2*e+2*x)*(hm+e+b),k='f'+v.qd,s=v.qs/100,c=+v.qc,lp=.5;
+  N.push(['Excavación',ex,'m³'],['Tierra suelta por retirar',ex*1.3,'m³'],['Viajes de camión de 12 m³',up(ex*1.3/12),'viajes'],['Agua',L*A*hm,'m³'],['Caudal para recircular en 6 h',L*A*hm/6,'m³/h']);
+  put(g1,'estab',(L+2*e)*(A+2*e)*b,25);put(g1,'poli',(L+2*e)*(A+2*e),10);
+  const hf=(L+2*e)*(A+2*e)*e*(fd/L),hw=2*(L+A+2*e)*hm*e;horm(g,hf+hw,v.qh,'fondo y muros');
+  const pzs=[[fd+2*e+2*lp,(up(A/s)+1)*c,'Fondo, a lo largo'],[A+2*e+2*lp,(up(L/s)+1)*c,'Fondo, a lo ancho'],[hm+e,(up(2*(L+A)/s))*c,'Muros, verticales'],[L+2*e+.4,(up(hm/s)+1)*2*c,'Muros largos, horizontales'],[A+2*e+.4,(up(hm/s)+1)*2*c,'Muros cortos, horizontales']];const cc=fier(g,k,pzs);N.push(['Fierro',cc.n*6*kgm[k],'kg']);
+  put(g,'mold',up(2*(L+A)*hm/2.97/3),0,'cara interior, tres usos. No va si es proyectado');
+  const ri=L*A*(fd/L)+2*(L+A)*hm;N.push(['Superficie interior',ri,'m²']);put(g3,'db',ri,5);put(g3,'cop',per,5);put(g3,'ski',Math.max(1,up(L*A/25)));put(g3,'ret',Math.max(2,up(L*A/15)));put(g3,'sum',2);put(g3,'foc',1);put(g3,'bom',1);put(g3,'pvc',3*v.qm+per+L,10);
+  V.push({k:'corte',t:'Corte de la piscina',L,A,h1,h2,e,b,cap:`${(hf+hw).toFixed(1).replace('.',',')} m³ de hormigón y ${cc.n} barras de ${v.qd} mm`,s:['Amarra la malla del fondo y sube los fierros verticales antes de hormigonar.','Deja 5 cm de recubrimiento contra el terreno.','Prueba las tuberías con presión antes de tapar.']});V.push({k:'fierro',t:'Fierro del fondo',L,A,s,cap:`Fierro de ${v.qd} mm cada ${v.qs} cm en ambos sentidos${c>1?', doble malla':''}`,s:['Traslapa 50 cm y no juntes todos los empalmes en una misma línea.']})}
+ /* mesón */
+ if(on('meson')){const g='Mesón',f=v.kf/100,h=v.kh/100,kp=Math.min(L,v.kp/100),ns=up(L/.9)+1;horm(g,L*f*.08+ns*f*(h-.08)*.1,'obra');fier(g,'f8',[[L,up(f/.15)+1,'Losa, a lo largo'],[f,up(L/.15)+1,'Losa, a lo ancho'],[h,ns*(up(f/.2)+1),'Apoyos, verticales'],[f,ns*(up(h/.2)+1),'Apoyos, horizontales']]);put(g,'mold',up((L*f+ns*2*f*h)/2.97/2),0,'dos usos');put(g,'mic',L*f+L*h*.35+2*f*h+L*.5,10,'cubierta, frente, costados y respaldo');put(g,'pue',Math.max(0,L-ns*.1)*(h-.18));
+  const r='Parrilla y equipos',rm=kp*f+(kp+2*f)*.5;put(r,'ref',up(rm/(.23*.115)),8,'piso y paredes de 50 cm');put(r,'mre',rm);put(r,'camp',1);put(r,'lav',1);V.push({k:'meson',t:'Mesón de frente',L,h,kp,ns,cap:`${ns} apoyos, cada ${Math.round(L/(ns-1)*100)} cm`,s:['Funde primero los apoyos y deja los fierros a la vista para amarrar la losa.','Separa el refractario del hormigón con 1 cm de fibra cerámica o arena.']})}
+ /* pasto */
+ if(on('pasto')){const g='Pasto y riego',nx=up(L/v.gr)+1,ny=up(A/v.gr)+1;put(g,'tie',area*v.gt/100,15);put(g,'pal',area,5);put(g,'asp',nx*ny);put(g,'hdp',ny*L+A,10);put(g,'val',Math.max(1,up(nx*ny/8)));put(g,'pro',1);V.push({k:'riego',t:'Pasto y aspersores',z:modula(L,A,2,.5,0,'trabado','largo'),nx,ny,cap:`${nx*ny} aspersores`,s:['Instala y prueba el riego antes de poner el pasto.','Traba las palmetas como ladrillo y riega el mismo día.']})}
+ for(const x of F)x.com=compra(x.qm,MAT[x.k][2]),x.f=MAT[x.k][3],x.fm=MAT[x.k][2];
+ return{v,F,C,V:V.map(x=>({...x,s:x.s.filter(Boolean)})),N}}
+/* suma los materiales iguales de todas las partes */
+const junta=F=>{const o=[];for(const x of F){const y=o.find(z=>z.k===x.k);if(y){y.q+=x.q;y.qm+=x.qm}else o.push({...x})}o.forEach(x=>x.com=compra(x.qm,x.fm));return o};
+const api={MAT,CAMPO,PART,PORC,base,param,cubica,modula,corta,junta,clase};
+if(typeof module!=='undefined')module.exports=api;else window.CUB=api;
+})();

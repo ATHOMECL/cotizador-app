@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>At home Cotizador</title><style>body{margin:0;background:#fff}@media(prefers-color-scheme:dark){body{background:#101a24}}</style></head><body>
+<script src="base.js"></script>
+<script>
+/* Elige qué versión abrir: la que bajó la app o la que vino instalada. Si una bajada falla dos veces al abrir, vuelve a la instalada. */
+(()=>{const B=window.AHB;delete window.AHB;const g=k=>{try{return localStorage.getItem(k)}catch{return null}},s=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const lee=()=>new Promise(ok=>{const t=setTimeout(()=>ok(null),3000),fin=v=>{clearTimeout(t);ok(v||null)};try{const r=indexedDB.open('ah-up',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onerror=()=>fin();r.onsuccess=()=>{try{const q=r.result.transaction('i').objectStore('i').get('act');q.onsuccess=()=>{r.result.close();fin(q.result)};q.onerror=()=>fin()}catch{fin()}}}catch{fin()}});
+const abre=(html,v,n,h,f)=>{window.AHV=v;window.AHN=n;window.AHH=h;window.AHF=f;document.open();document.write(html);document.close()};
+lee().then(a=>{const sirve=a&&a.v>B.v&&a.v!==+g('up-mala')&&a.f?.['index.html']&&Object.keys(a.h||{}).every(k=>a.f[k]||B.h[k]===a.h[k]);
+ if(sirve){let t={};try{t=JSON.parse(g('up-try'))||{}}catch{}const c=t.v===a.v?t.c+1:1;if(c>2){s('up-mala',a.v);s('up-try',null)}else{s('up-try',JSON.stringify({v:a.v,c}));let x=a.f['index.html'].t;for(const k in a.f)if(k!=='index.html')x=x.replace(`<script src="${k}"><\/script>`,()=>'<script>'+a.f[k].t.replace(/<\/script/gi,'<\\/script')+'<\/script>');abre(x,a.v,a.n,a.h,a.f);return}}
+ abre(B.html,B.v,B.n,B.h,{})})})();
+</script></body></html>
