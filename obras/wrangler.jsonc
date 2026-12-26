@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "at-home-obras",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "at-home-obras", "migrations_dir": "migrations" }],
+  "ai": { "binding": "AI" },
+  // Huella de la clave maestra. La clave misma la tiene solo el dueño.
+  "vars": { "CLAVE_HUELLA": "4996e634d787619d4720ae10177548c1589ee04cceaeabfe9e185d03b4ad23c0" }
+}
