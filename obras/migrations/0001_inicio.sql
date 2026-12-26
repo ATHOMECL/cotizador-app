@@ -1,4 +1,4 @@
-CREATE TABLE usuarios(id TEXT PRIMARY KEY, nombre TEXT NOT NULL, rol TEXT NOT NULL CHECK(rol IN('master','compras')), activo INTEGER NOT NULL DEFAULT 1, creado TEXT NOT NULL);
+CREATE TABLE usuarios(id TEXT PRIMARY KEY, nombre TEXT NOT NULL, rol TEXT NOT NULL CHECK(rol IN('master','equipo')), compra INTEGER NOT NULL DEFAULT 1, terreno INTEGER NOT NULL DEFAULT 1, activo INTEGER NOT NULL DEFAULT 1, creado TEXT NOT NULL);
 CREATE TABLE sesiones(huella TEXT PRIMARY KEY, uid TEXT NOT NULL, creado TEXT NOT NULL);
 CREATE TABLE invita(huella TEXT PRIMARY KEY, uid TEXT NOT NULL, vence TEXT NOT NULL, usos INTEGER NOT NULL DEFAULT 5);
 -- pub: lo que puede ver el encargado. priv: venta, presupuesto e hitos, solo el master
@@ -8,5 +8,10 @@ CREATE TABLE gastos(id TEXT PRIMARY KEY, obra TEXT NOT NULL, uid TEXT NOT NULL, 
 CREATE INDEX g_obra ON gastos(obra,d);
 CREATE TABLE fotos(id TEXT PRIMARY KEY, obra TEXT NOT NULL, uid TEXT NOT NULL, tipo TEXT NOT NULL, d TEXT NOT NULL, titulo TEXT NOT NULL DEFAULT '', peso INTEGER NOT NULL, creado TEXT NOT NULL);
 CREATE TABLE imagenes(id TEXT PRIMARY KEY, img BLOB NOT NULL, mini BLOB NOT NULL);
-CREATE TABLE tareas(id TEXT PRIMARY KEY, obra TEXT, n TEXT NOT NULL, f TEXT, ok INTEGER NOT NULL DEFAULT 0, creado TEXT NOT NULL);
+-- tipo: 't' tarea, 'p' posventa. uid: a quién se la encargaron
+CREATE TABLE tareas(id TEXT PRIMARY KEY, tipo TEXT NOT NULL DEFAULT 't', obra TEXT, uid TEXT, n TEXT NOT NULL, f TEXT, ok TEXT, creado TEXT NOT NULL);
+-- cierre del día: uno por persona, obra y fecha
+CREATE TABLE diario(obra TEXT NOT NULL, uid TEXT NOT NULL, d TEXT NOT NULL, hizo TEXT NOT NULL, gente INTEGER NOT NULL, prob TEXT NOT NULL DEFAULT '', para INTEGER NOT NULL DEFAULT 0, falta TEXT NOT NULL DEFAULT '', av INTEGER NOT NULL, resuelto TEXT, creado TEXT NOT NULL, PRIMARY KEY(obra,d,uid));
+CREATE TABLE clientes(id TEXT PRIMARY KEY, datos TEXT NOT NULL, creado TEXT NOT NULL);
+CREATE TABLE ajustes(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE registro(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, obra TEXT, txt TEXT NOT NULL, creado TEXT NOT NULL);
