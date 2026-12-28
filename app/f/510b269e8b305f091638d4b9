@@ -50,6 +50,7 @@ const T=(...a)=>Object.fromEntries(a.map(k=>[k,1]));
 const DEF={
  cobertizo:{on:T('rad','piso','pil','techo','cielo'),cielo:'madera',lados:0},
  terraza:{on:T('rad','piso')},
+ estampado:{on:T('rad')},
  logia:{on:T('rad','piso','techo','cielo','pint'),cielo:'rh',lados:0,aleros:0},
  cocina:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'rh',muro:'alb',lados:3,vanos:2},
  recinto:{on:T('piso','muro','techo','cielo','pint'),cielo:'rh',muro:'met',lados:3,vanos:2},
@@ -61,7 +62,7 @@ const DEF={
  albanileria:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'alb',lados:4,vanos:9,tab:.35},
  hormigon:{on:T('fun','rad','piso','muro','techo','cielo','pint'),cielo:'st',muro:'hor',lados:4,vanos:9,tab:.35},
  piscina:{on:T('pisc')},quincho:{on:T('meson')},pasto:{on:T('pasto')}};
-const PORT={piscina:'piscina',meson:'quincho',cobertizo:'cobertizo',terraza:'terraza',pasto:'pasto',segundo:'segundo',remodelacion:'remodelacion',recinto:'recinto',casa:'metalcon',quincho:'cobertizo'};
+const PORT={piscina:'piscina',meson:'quincho',cobertizo:'cobertizo',terraza:'terraza',estampado:'estampado',pasto:'pasto',segundo:'segundo',remodelacion:'remodelacion',recinto:'recinto',casa:'metalcon',quincho:'cobertizo'};
 const PART={rad:'Radier',fun:'Fundaciones',piso:'Pavimento',pil:'Pilares y vigas de fierro',ent:'Entrepiso',muro:'Muros',techo:'Techumbre',cielo:'Cielo',pint:'Pintura',pisc:'Piscina',meson:'Mesón y parrilla',pasto:'Pasto y riego'};
 /* campos por parte: clave, etiqueta, por defecto, mínimo, máximo, paso | opciones */
 const CAMPO={
